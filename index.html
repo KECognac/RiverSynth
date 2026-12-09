@@ -59,6 +59,7 @@
         </button>
         <label class="quick">Preset<select id="river-preset"></select></label>
         <label class="quick">River<select id="data-gauge"></select></label>
+        <button id="ideas-open" type="button" class="ideas-open" aria-controls="ideas" aria-expanded="false">Ideas to try</button>
       </div>
 
       <p id="river-note" class="river-note" hidden></p>
@@ -120,6 +121,7 @@
           <option value="5">5</option>
           <option value="7">7 (a week)</option>
           <option value="14">14</option>
+          <option value="365">a whole year</option>
         </select></label>
         <label title="How the days in each step become one value: their average, or the peak day (keeps flash floods)">Combine<select id="data-combine">
           <option value="mean">Average</option>
@@ -243,6 +245,7 @@
       <a id="contact" href="#" title="Questions, suggestions or comments">Questions or ideas? Email me</a>
     </footer>
   </main>
+  <aside id="ideas" class="ideas" aria-label="Ideas to try" hidden></aside>
   <dialog id="why-rivers" class="info-dialog" aria-labelledby="why-rivers-title">
     <button type="button" class="info-close" aria-label="Close">✕</button>
     <h2 id="why-rivers-title">Why measure rivers?</h2>
@@ -253,9 +256,9 @@
     <h3>What the numbers are used for</h3>
     <ul>
       <li><strong>Flood warnings.</strong> The National Weather Service and local emergency managers
-        watch streamflow in real time to warn communities as rivers rise. Check out the
-        <button type="button" class="preset-link" data-preset="Big Thompson Flood · 2013">Big Thompson Flood · 2013</button>
-        preset to hear a flood.</li>
+        watch streamflow in real time to warn communities as rivers rise. Check out
+        <button type="button" class="preset-link" data-preset="A Century of Floods · 1922–2025">A Century of Floods · 1922–2025</button>
+        to hear the biggest day of every year on the Colorado River.</li>
       <li><strong>Water supply.</strong> Cities, farms and municipal water managers use streamflow to
         determine how much water is available for the many uses. In the West, that includes knowing
         when to limit diversions so enough water stays in the stream. Fort Collins, Colorado, draws

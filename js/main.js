@@ -14,6 +14,7 @@ import { buildMidi } from './data/midi.js';
 import { randomPatch, mutate } from './randomize.js';
 import { MidiInput } from './ui/midi-input.js';
 import { SimpleView } from './ui/simple.js';
+import { IdeasCard } from './ui/ideas.js';
 
 const synth = new Synth();
 window.synth = synth; // handy for experimenting from the browser console
@@ -465,6 +466,7 @@ bindSetting('#data-rest', 'restBelow', (el) => Math.max(0, Number(el.value) || 0
 bindSetting('#data-days', 'daysPerStep', (el) => Number(el.value));
 $('#data-days').addEventListener('input', () => renderStatus());
 bindSetting('#data-combine', 'combine');
+$('#data-combine').addEventListener('input', () => renderStatus());
 bindSetting('#data-tie', 'tie', (el) => el.checked);
 bindSetting('#data-loop', 'loop', (el) => el.checked);
 bindSetting('#data-log', 'log', (el) => el.checked);
@@ -496,8 +498,9 @@ chart.onFrame = (step) => {
   const row = player.rows[step];
   const note = player.notes[step];
   const normal = player.sources.normal[step];
+  const day = player.yearly ? row.date.slice(0, 4) : row.date; // a whole year has no single date
   const pctNormal = row.value != null && normal ? ` (${Math.round((100 * row.value) / normal)}% of normal)` : '';
-  dataNow.textContent = `${row.date} · ${row.value == null ? 'no data' : `${row.value.toLocaleString(undefined, { maximumFractionDigits: row.value < 10 ? 2 : 0 })} cfs${row.est ? ' (est.)' : pctNormal}`} · ${note == null ? 'rest' : noteName(note)}`;
+  dataNow.textContent = `${day} · ${row.value == null ? 'no data' : `${row.value.toLocaleString(undefined, { maximumFractionDigits: row.value < 10 ? 2 : 0 })} cfs${row.est ? ' (est.)' : pctNormal}`} · ${note == null ? 'rest' : noteName(note)}`;
 };
 
 // The latest year of data: the 365 days up to yesterday (today's daily mean isn't out yet).
@@ -525,15 +528,17 @@ function renderStatus() {
   const raw = player.raw;
   const vals = raw.map((r) => r.value).filter((v) => v != null);
   if (!raw.length || !vals.length) { dataStatus.textContent = 'No data'; return; }
-  const lo = Math.min(...vals), hi = Math.max(...vals);
   const n = player.settings.daysPerStep;
+  if (player.yearly) vals.splice(0, vals.length, ...player.rows.map((r) => r.value).filter((v) => v != null));
+  const lo = Math.min(...vals), hi = Math.max(...vals);
   const chips = [
     formatDates(raw[0].date, raw[raw.length - 1].date),
-    n > 1 ? `${raw.length} days · ${n} per step` : `${raw.length} days`,
+    player.yearly ? `${player.rows.length} years · ${player.settings.combine === 'max' ? 'biggest day' : 'average'} of each`
+      : n > 1 ? `${raw.length} days · ${n} per step` : `${raw.length} days`,
     lo === hi ? `${lo.toLocaleString()} cfs` : `${lo.toLocaleString()}–${hi.toLocaleString()} cfs`,
   ];
   if (normalYears) chips.push(`normal from ${normalYears}`);
-  const filled = raw.filter((r) => r.est).length, missing = raw.length - vals.length;
+  const filled = raw.filter((r) => r.est).length, missing = raw.filter((r) => r.value == null).length;
   const gaps = [filled && `${filled} ${filled === 1 ? 'day' : 'days'} filled in`, missing && `${missing} missing`].filter(Boolean);
   if (gaps.length) chips.push([gaps.join(' · '), `USGS has no reading for some days (a sensor problem, ice on the river, or data not yet reviewed). Gaps of up to ${DataPlayer.MAX_FILL ?? 7} days are filled in with a straight line (dashed on the chart); longer gaps are left as breaks, and the music rests there.`]);
   const why = Object.assign(document.createElement('a'), {
@@ -581,6 +586,7 @@ async function loadHistory(site, label, token) {
   }
 }
 
+// Returns true once the gauge's data is loaded, false if it couldn't be.
 async function loadFromUsgs() {
   checkRiverNote();
   const token = ++loadToken;
@@ -592,18 +598,22 @@ async function loadFromUsgs() {
   dataStatus.textContent = `Loading USGS ${site}…`;
   try {
     const [rows, name] = await Promise.all([fetchDaily(site, start, end), fetchSiteName(site)]);
+    if (token !== loadToken) return false; // a newer load replaced this one
     if (!rows.length) {
       dataStatus.textContent = `No daily discharge for USGS ${site} between ${start} and ${end}.`;
     } else {
       const label = name ? `${name} (USGS ${site})` : `USGS ${site}`;
       showSeries(rows, label, null, GAUGES.some((g) => g.id === site) ? null : prettyName(name || `USGS ${site}`));
-      loadHistory(site, label, token);
+      if (!player.yearly) loadHistory(site, label, token); // a whole year has no "normal" date to compare with
+      return true;
     }
   } catch (err) {
+    if (token !== loadToken) return false;
     dataStatus.textContent = `Couldn't load data: ${err.message}`;
   } finally {
     btn.disabled = false;
   }
+  return false;
 }
 $('#data-load').addEventListener('click', loadFromUsgs);
 
@@ -720,7 +730,7 @@ $('#data-csv').addEventListener('change', async (e) => {
   if (!file) return;
   const rows = parseCsv(await file.text());
   ++loadToken;
-  noteFor = null; riverNote.hidden = true;
+  noteFor = null; riverNote.hidden = true; player.mark = null;
   if (rows.length) showSeries(rows, file.name, null, file.name);
   else dataStatus.textContent = `${file.name}: no rows found. The CSV needs a date column (YYYY-MM-DD) and a flow column in cfs, like "date,discharge_cfs".`;
 });
@@ -928,18 +938,20 @@ function showRiverNote(rp) {
   noteFor = rp.note && rp.gauge ? rp.gauge : null;
   riverNote.textContent = rp.note ?? '';
   riverNote.hidden = !noteFor;
+  player.mark = noteFor && rp.mark ? rp.mark : null;
 }
 function checkRiverNote() {
   if (!noteFor) return;
   const same = $('#data-site').value.trim() === noteFor.site
     && $('#data-start').value === noteFor.start && $('#data-end').value === noteFor.end;
-  if (!same) { noteFor = null; riverNote.hidden = true; }
+  if (!same) { noteFor = null; riverNote.hidden = true; player.mark = null; }
 }
 
 function applyRiverPreset(key) {
   const [kind, i] = key.split(':');
   const rp = (kind === 'rf' ? RIVER_FACTORY : riverUser)[Number(i)];
-  if (!rp) return;
+  if (!rp) return false;
+  let loaded = true; // or a promise, when the preset brings its own river
   player.stop();
   const prog = rp.program ? FACTORY.find((p) => p.name === rp.program) : null;
   synth.setParams(resolvePreset({ ...(prog?.values ?? {}), ...(rp.values ?? {}) }));
@@ -962,9 +974,10 @@ function applyRiverPreset(key) {
     $('#data-start').value = start;
     $('#data-end').value = end;
     syncGaugeSel();
-    loadFromUsgs();
+    loaded = loadFromUsgs();
   }
   scope.show('River preset', rp.name);
+  return loaded;
 }
 riverSel.addEventListener('change', () => { if (riverSel.value) applyRiverPreset(riverSel.value); });
 
@@ -1146,6 +1159,37 @@ whyDialog.addEventListener('click', (e) => {
   const r = whyDialog.getBoundingClientRect(); // the card's own padding is the dialog too
   if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) whyDialog.close();
 });
+// --- Ideas to try ----------------------------------------------------------------------------
+// A small card of questions that each lead to something to hear. It opens from the button next
+// to the River menu, and once by itself after someone's first song.
+const ideas = new IdeasCard($('#ideas'), {
+  findPlace: (q) => (/^\d{5}$/.test(q) ? zipToLatLon(q) : placeToLatLon(q)),
+  nearestGauges, fetchDaily,
+  unlock: () => ensureAudio(),
+  async playPreset(name) {
+    const opt = [...riverSel.options].find((o) => o.text === name);
+    if (!opt) return;
+    riverSel.value = opt.value;
+    if (await applyRiverPreset(opt.value)) player.play();
+  },
+  // One year at a gauge, in the current sound. Both years share one flow range so they
+  // compare fairly, at three days per step (about 15 seconds each).
+  async playYear(site, year, low, high) {
+    player.stop();
+    const settings = { daysPerStep: 3, combine: 'mean', bpm: 120, rate: '1/16', log: true, loop: false, spread: 'fixed', fixedLow: low, fixedHigh: high, restBelow: 0 };
+    for (const [k, v] of Object.entries(settings)) { player.set(k, v); setDataControl(k, v); }
+    simple.capture();
+    riverSel.value = '';
+    $('#data-site').value = site;
+    $('#data-start').value = `${year}-01-01`;
+    $('#data-end').value = `${year}-12-31`;
+    syncGaugeSel();
+    if (await loadFromUsgs()) player.play();
+  },
+});
+$('#ideas-open').addEventListener('click', () => ideas.toggle());
+player.listeners.add(({ playing }) => { if (!playing) ideas.offerOnce(() => !player.playing && !whyDialog.open); });
+
 whyDialog.querySelectorAll('.preset-link').forEach((b) => b.addEventListener('click', () => {
   const opt = [...riverSel.options].find((o) => o.text === b.dataset.preset);
   if (!opt) return;

@@ -146,14 +146,14 @@ hear comes from the river itself. Each year plays three days per step, about 15 
 The story presets below are kept short too: under 30 seconds, or about 15 seconds per side of
 a comparison.
 
-**Floods & droughts** shows extremes. The two floods use **log** flow scales, so ordinary years
-still move the melody and the flood is the top of the range. Both play five years, one step per week, so
-you hear how far the flood towers over the years around it. **Big Thompson Flood · 2013**
-(Loveland, CO, 2011–2015, each week's peak day: 7,200 cfs in September 2013, almost 4 times any
-other peak) arpeggiates a hammered dulcimer that leaps up and tears into distortion as the flood
-hits. **Hurricane Harvey · 2017** (Brays Bayou, Houston, 2015–2019, weekly averages: Harvey's week
-averaged 11,900 cfs, about 3½ times Houston's next-biggest flood week) plays Lo-Fi Keys chords over an 808
-sub, with echoes, grit and volume surging with the water. **Poudre Drought · 2002** and **Poudre
+**A century of change** plays one step per calendar year. **A Century of Floods · 1922–2025** is the
+Colorado River at Lees Ferry again: each year is a three-note guitar phrase placed by that year's
+biggest day, over a bowed cello. Glen Canyon Dam closed in 1963 (marked on the chart), and the typical
+yearly peak fell from about 77,000 cfs (median, 1922–1962) to about 22,000 (1964–2025). Any gauge can
+be played this way with **Days per step: a whole year** and a long date range; years missing more
+than about two months of data rest.
+
+**Compare: dry year, wet year** pairs two summers. **Poudre Drought · 2002** and **Poudre
 Wet Year · 2023** play the Cache la Poudre just below Fort Collins' diversions from April 1 to
 October 1 with the Headwaters sound on one fixed 0–2,500 cfs scale: in the 2002 drought it
 typically ran 2.6 cfs and fell to 0.03 cfs, so with **Rest below: 2 cfs** much of the summer goes
@@ -164,6 +164,11 @@ silent.
 strings and no river roar: in 1950 the river flowed every day (typically 185 cfs); in 2006, after
 decades of groundwater pumping from the Ogallala Aquifer and upstream diversions, it was dry all
 365 days, so the second year is silence.
+
+**Ideas to try**, next to the River menu, opens a small card of questions that each lead to something
+to hear. It also opens by itself once, after someone's first song. The first idea asks for a place and
+a year (the year you were born, say), finds the nearest gauge with nearly complete records for both that
+year and the latest full year, and plays either one on the same flow scale so they compare fairly.
 
 **Find a river near you** (under the chart, next to the gauge number and dates) lists the five
 nearest active USGS stream gauges, either from your browser's location (**📍 Near me**) or from a

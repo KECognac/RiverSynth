@@ -304,62 +304,34 @@ export const RIVER_FACTORY = [
       { id: 'filter.cutoff', source: 'change', from: 0.4, to: 0.65 },
     ],
   },
-  // --- Floods & droughts --------------------------------------------------------------
-  // The floods use log flow scales, so ordinary years still move the melody and the flood is
-  // the top of the range; the Poudre pair shares one linear scale, so only big water climbs.
-  // Each day's chord is arpeggiated, so quiet stretches are gentle picking on a low chord
-  // rather than one stuck note.
+  // --- A century of change ---------------------------------------------------------------
+  // One step per calendar year (the year's biggest day), so a long record fits in half a
+  // minute and the change over a lifetime is the melody.
   {
-    // Five years (2011–2015) on the Big Thompson at Loveland, one step per week using each
-    // week's peak day (it was a flash flood). Hammered-dulcimer arpeggios (a Rocky Mountain
-    // folk sound) pick on a low C Dorian chord, rise a little with each spring's snowmelt, then
-    // in September 2013 leap up four octaves: the dulcimer tears into distortion, resonance
-    // builds on the rise, the volume surges and the river roar comes up from silence. A low
-    // drone rumbles underneath.
-    name: 'Big Thompson Flood · 2013',
-    group: 'Floods & droughts',
-    note: '2011–2015, one step per week (each week\'s peak day). Sept 13, 2013: 7,200 cfs at Loveland, almost 4 times the next-biggest peak in these 5 years (1,940 cfs in 2015), on a river that usually runs under 60 cfs.',
-    program: 'Hammered Dulcimer',
+    // The Colorado at Lees Ferry, every full year on record. Each year is a small phrase: a
+    // three-note chord picked upward on guitar, placed by how high the river rose that year
+    // (linear and proportional, so 120,000 cfs really towers over 20,000). A bowed cello
+    // holds a long note under every four years. Glen Canyon Dam closes in 1963 and the
+    // melody drops and flattens; 1983 is the one time the snowmelt broke through.
+    name: 'A Century of Floods · 1922–2025',
+    group: 'A century of change',
+    note: 'The Colorado River at Lees Ferry: one phrase per year, set by that year\'s biggest day. Glen Canyon Dam closed in 1963, and the typical yearly peak fell from about 77,000 cfs to 22,000.',
+    mark: { year: 1963, label: '1963: Glen Canyon Dam closes' },
+    program: 'Prairie Guitar',
     values: {
-      'voice.mode': 3, 'voice.depth': 6 / 12, 'arp.latch': 0, 'arp.rate': 3, 'arp.gate': 0.7, 'arp.tempo': 132,
-      'dist.on': 1, 'dist.type': 0, 'dist.amount': 0, 'dist.mix': 0.4, 'master.volume': 0.8,
+      'voice.mode': 3, 'voice.depth': 2 / 12, 'arp.latch': 0, 'arp.rate': 2, 'arp.tempo': 220, 'arp.gate': 0.9, // three notes a year
+      'ampeg.decay': 4, 'ampeg.release': 1.2, 'delay.on': 0, 'reverb.type': 0, 'reverb.time': 0.55, 'reverb.mix': 0.3, 'master.volume': 0.5,
     },
-    gauge: { site: '06741510', start: '2011-01-01', end: '2015-12-31' },
-    settings: { scale: 'Dorian', root: 0, low: 36, high: 84, log: true, bpm: 132, rate: '1/16', gate: 1, tie: false, loop: false, voicing: 'triad', spread: 'proportional', daysPerStep: 7, combine: 'max', roar: true, roarLevel: 0.55 },
-    layer: { on: true, program: 'Drone Bass', level: 0.1, octave: -12, every: 4, voicing: 'single' },
-    // The flood is only a few weekly steps long, so the loudness, grit, ringing notes and
-    // echoes follow Surge: they jump with the flood and drain slowly over a couple of seconds.
+    gauge: { site: '09380000', start: '1922-01-01', end: '2025-12-31' },
+    settings: { scale: 'Major pentatonic', root: 2, low: 48, high: 84, log: false, bpm: 110, rate: '1/8', gate: 1, tie: false, loop: false, voicing: 'triad', spread: 'proportional', daysPerStep: 365, combine: 'max', roar: true, roarLevel: 0.3 },
+    layer: { on: true, program: 'Bowed Cello', level: 0.22, octave: -12, every: 4, voicing: 'single' },
     routes: [
-      { id: 'filter.cutoff', source: 'flow', from: 0.4, to: 0.95 },
-      { id: 'dist.amount', source: 'surge', from: 0, to: 0.6 },
-      { id: 'ampeg.release', source: 'surge', from: 0.68, to: 0.93 },
-      { id: 'delay.depth', source: 'surge', from: 0.2, to: 0.75 },
-      { id: 'master.volume', source: 'surge', from: 0.4, to: 1 },
+      { id: 'filter.cutoff', source: 'flow', from: 0.5, to: 0.85 },
+      { id: 'reverb.mix', source: 'flow', from: 0.2, to: 0.45 },
+      { id: 'master.volume', source: 'flow', from: 0.3, to: 0.55 },
     ],
   },
-  {
-    // Five years (2015–2019) on Brays Bayou in Houston, one step per week using each week's
-    // average flow (Harvey's flood lasted for days; starting Jan 2 keeps Aug 25–31, 2017 in
-    // one week). The Lo-Fi Keys program as it is (poly chords, held while the chord repeats)
-    // in C major pentatonic, C3–C5, over a deep 808 sub (layer 2). Houston's other floods nudge the chords up; Harvey sends them leaping, with the
-    // echoes building, the bitcrush grit rising and the volume swelling.
-    name: 'Hurricane Harvey · 2017',
-    group: 'Floods & droughts',
-    note: '2015–2019, one step per week (weekly average). Harvey\'s week, Aug 25–31, 2017, averaged 11,900 cfs on Brays Bayou, about 3½ times the next-biggest week here (Memorial Day 2015, 3,350 cfs), on a bayou that usually runs about 140 cfs.',
-    program: 'Lo-Fi Keys',
-    gauge: { site: '08075000', start: '2015-01-02', end: '2019-12-31' },
-    settings: { scale: 'Major pentatonic', root: 0, low: 48, high: 72, log: true, bpm: 132, rate: '1/16', gate: 0.9, tie: true, loop: false, voicing: 'triad', spread: 'proportional', daysPerStep: 7, combine: 'mean', roar: false, roarLevel: 0.5 },
-    layer: { on: true, program: '808 Sub', level: 0.45, octave: -12, every: 2, voicing: 'single' },
-    // Harvey is only a few weekly steps long, so the loudness, grit, ringing chords and
-    // echoes follow Surge: they jump with the flood and drain slowly over a couple of seconds.
-    routes: [
-      { id: 'delay.depth', source: 'surge', from: 0.3, to: 0.75 },
-      { id: 'crush.mix', source: 'surge', from: 0.6, to: 0.85 },
-      { id: 'ampeg.release', source: 'surge', from: 0.67, to: 0.92 },
-      { id: 'master.volume', source: 'surge', from: 0.4, to: 0.85 },
-      { id: 'filter.cutoff', source: 'flow', from: 0.6, to: 0.85 },
-    ],
-  },
+  // --- Dry year, wet year ----------------------------------------------------------------
   // The Cache la Poudre just below Fort Collins and its diversions, played with the Headwaters
   // sound, April to October, in the 2002 drought and the big 2023 snowmelt year, two days per
   // step (their average). Both use one linear 0–2,500 cfs scale (in C, so the low resting chord is the home chord), and the basin controls (note
@@ -367,7 +339,7 @@ export const RIVER_FACTORY = [
   // so the drought stays an empty basin and the wet year fills it. Days under 2 cfs rest.
   {
     name: 'Poudre Drought · 2002',
-    group: 'Floods & droughts',
+    group: 'Compare: dry year, wet year',
     note: 'April–September 2002, in the drought, below Fort Collins\' diversions: typically just 2.6 cfs, down to 0.03 cfs on Aug 12. Two days per step; silent steps average under 2 cfs.',
     program: 'Whitewater Plucks',
     values: {
@@ -389,7 +361,7 @@ export const RIVER_FACTORY = [
   },
   {
     name: 'Poudre Wet Year · 2023',
-    group: 'Floods & droughts',
+    group: 'Compare: dry year, wet year',
     note: 'The same gauge and months in 2023, a big snowmelt year: typically 89 cfs, peaking at 2,220 cfs in June.',
     program: 'Whitewater Plucks',
     values: {

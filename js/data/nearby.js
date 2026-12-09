@@ -90,15 +90,16 @@ export function prettyName(name) {
   }).join(' ').replace(/([^,]) ([A-Z]{2})$/, (m, c, st) => (STATES.has(st) ? `${c}, ${st}` : m));
 }
 
-// Daily-discharge series in a box around the point, keeping those still reporting.
-async function activeSeries(lat, lon, radius) {
+// Daily-discharge series in a box around the point, keeping those still reporting (and, with
+// `since`, already running by that date).
+async function activeSeries(lat, lon, radius, since) {
   const dLat = radius / 69, dLon = radius / (69 * Math.max(0.2, Math.cos((lat * Math.PI) / 180)));
   const params = new URLSearchParams({
     f: 'json',
     parameter_code: '00060',
     statistic_id: '00003',
     bbox: [lon - dLon, lat - dLat, lon + dLon, lat + dLat].map((v) => v.toFixed(4)).join(','),
-    properties: 'monitoring_location_id,end',
+    properties: 'monitoring_location_id,begin,end',
     limit: '2000',
   });
   const res = await fetch(`${API}/time-series-metadata/items?${params}`);
@@ -106,8 +107,9 @@ async function activeSeries(lat, lon, radius) {
   const cutoff = new Date(Date.now() - ACTIVE_DAYS * 864e5).toISOString();
   const found = new Map();
   for (const f of (await res.json()).features ?? []) {
-    const { monitoring_location_id: id, end } = f.properties;
+    const { monitoring_location_id: id, begin, end } = f.properties;
     if (!end || end < cutoff || !f.geometry) continue;
+    if (since && !(begin?.slice(0, 10) <= since)) continue;
     const [gLon, gLat] = f.geometry.coordinates;
     found.set(id, { id, dist: miles(lat, lon, gLat, gLon) });
   }
@@ -131,10 +133,11 @@ async function describe(ids) {
 }
 
 // Returns up to `count` gauges: [{ site: '06752260', name, miles }], nearest first.
-export async function nearestGauges(lat, lon, count = 5) {
+// `since` ('YYYY-MM-DD') keeps only gauges whose record goes back that far.
+export async function nearestGauges(lat, lon, count = 5, since = null) {
   let picked = [];
   for (const radius of RADII_MILES) {
-    const candidates = (await activeSeries(lat, lon, radius)).slice(0, count * 4);
+    const candidates = (await activeSeries(lat, lon, radius, since)).slice(0, count * 4);
     if (!candidates.length) continue;
     const info = await describe(candidates.map((g) => g.id));
     picked = candidates

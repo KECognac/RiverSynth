@@ -85,6 +85,7 @@ export class DataPlayer {
     // Layer 2: a second sound playing the same river, shifted and paced on its own.
     this.layer = { on: false, octave: 0, every: 4, voicing: 'single', drone: null, offbeat: false };
                            // drone: a MIDI note held fixed instead of following the river; offbeat: play half a step late
+    this.mark = null;      // { year, label }: a moment to point out on the chart
     this.position = 0;     // step to start from
     this.playing = false;
     this.timeline = [];    // [{ time, step }] of scheduled steps, for the playhead
@@ -101,8 +102,30 @@ export class DataPlayer {
     this.invalidate();
   }
 
+  // One step per calendar year, for hearing a whole century (daysPerStep 365).
+  get yearly() { return this.settings.daysPerStep === 365; }
+
+  // Years become one row each. A year missing more than about two months of days rests,
+  // since its peak may have gone unrecorded (unless no year is complete enough).
+  groupYears(rows) {
+    const years = new Map();
+    for (const r of rows) {
+      const y = r.date.slice(0, 4);
+      if (!years.has(y)) years.set(y, []);
+      if (r.value != null) years.get(y).push(r.value);
+    }
+    const full = (vals) => vals.length >= 300;
+    const anyFull = [...years.values()].some(full);
+    return [...years].map(([y, vals]) => ({
+      date: `${y}-01-01`,
+      value: !vals.length || (anyFull && !full(vals)) ? null
+        : this.settings.combine === 'max' ? Math.max(...vals) : vals.reduce((a, b) => a + b, 0) / vals.length,
+    }));
+  }
+
   // Several days per step: each group keeps its first date and the average or peak flow.
   group(rows) {
+    if (this.yearly) return this.groupYears(rows);
     const n = Math.max(1, Math.round(this.settings.daysPerStep));
     if (n === 1) return rows;
     const out = [];
@@ -138,7 +161,11 @@ export class DataPlayer {
   // Derived 0..1 signals: flow, change, anomaly, trend, turbulence (see features.js).
   get sources() {
     if (!this._sources) {
-      this._sources = computeSources(this.rows, { log: this.settings.log, history: this.history });
+      this._sources = computeSources(this.rows, { log: this.settings.log, history: this.yearly ? null : this.history });
+      // "Normal" is the usual flow for a date, which means nothing for a whole year.
+      if (this.yearly) {
+        Object.assign(this._sources, { normal: this.rows.map(() => null), anomaly: this.rows.map(() => 0.5), anomalyAvailable: false });
+      }
       // Fixed scale: flow is measured against a set range instead of this series' own low and
       // high, so a flat, regulated river stays on a few notes (and routes and roar barely move).
       if (this.settings.spread === 'fixed') {
@@ -488,13 +515,18 @@ export class DataChart {
       const byYear = span > 900;
       const multiYear = rows[0].date.slice(0, 4) !== rows[rows.length - 1].date.slice(0, 4);
       const monthW = (w - left) / Math.max(1, span / 30.4);
+      // Many years: label only every 2nd, 5th, 10th or 20th so the labels don't collide.
+      const yearW = monthW * 12;
+      const yearStep = [1, 2, 5, 10, 20, 50].find((s) => s * yearW >= 38 * dpr) ?? 50;
       g.textBaseline = 'middle';
       for (let i = 1; i < rows.length; i++) {
         const a = rows[i - 1].date, b = rows[i].date;
         if (a.slice(0, 7) === b.slice(0, 7)) continue;
         const m = Number(b.slice(5, 7)) - 1;
         const newYear = a.slice(0, 4) !== b.slice(0, 4);
+        if (byYear && newYear && Number(b.slice(0, 4)) % yearStep) continue;
         if (byYear && !newYear) {
+          if (yearStep > 1) continue;
           g.fillStyle = 'rgba(169, 198, 236, 0.18)';
           g.fillRect(Math.round(x(i)), bottom, dpr, 3 * dpr);
           continue;
@@ -568,6 +600,17 @@ export class DataChart {
       g.lineWidth = 1 * dpr;
       g.stroke();
       g.setLineDash([]);
+    }
+
+    // A marked year (e.g. a dam closing): a thin line with its label beside it
+    const at = player.mark ? rows.findIndex((r) => r.date.slice(0, 4) === String(player.mark.year)) : -1;
+    if (at >= 0) {
+      g.fillStyle = 'rgba(111, 163, 239, 0.8)';
+      g.fillRect(Math.round(x(at)), top, dpr, bottom - top);
+      g.font = font(11);
+      g.textBaseline = 'middle';
+      g.fillStyle = 'rgba(190, 214, 250, 0.95)';
+      g.fillText(player.mark.label, x(at) + 6 * dpr, top + (bottom - top) * 0.36);
     }
     g.restore();
   }
